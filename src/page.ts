@@ -94,8 +94,9 @@ export const PAGE = `<!doctype html>
   @media (max-width: 880px) { .more-narrow { display: block; } }
   [hidden] { display: none !important; }
 </style>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<!-- Both deferred, so they run in this order: app.js defines onHuman before Turnstile renders and looks it up. -->
 <script src="/app.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>
 </head>
 <body>
 <main>
