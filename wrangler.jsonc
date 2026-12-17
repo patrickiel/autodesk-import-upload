@@ -1,0 +1,26 @@
+{
+  // Private upload of test files for solidcraft-autodesk-import (README.md).
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "autodesk-import-upload",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Private bucket: no public access, no custom domain. Only this Worker and the owner's
+  // wrangler login reach it.
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "autodesk-import-uploads" }],
+
+  // Starting an upload: 5 a minute per IP address (each one also needs a Turnstile pass).
+  "ratelimits": [{ "name": "START_LIMIT", "namespace_id": "1601", "simple": { "limit": 5, "period": 60 } }],
+
+  "vars": {
+    "TURNSTILE_SITEKEY": "set-after-widget-create",
+    "MAX_FILE_BYTES": "2147483648",   // 2 GiB a file
+    "MAX_TOTAL_BYTES": "8589934592"   // 8 GiB in the bucket: below R2's free 10 GB
+  },
+  // Secrets (wrangler secret put): TURNSTILE_SECRET, TOKEN_KEY (signs upload sessions),
+  // ADMIN_TOKEN (the owner's list of uploads).
+
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

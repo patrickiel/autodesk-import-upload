@@ -1,0 +1,18 @@
+{
+  "name": "autodesk-import-upload",
+  "private": true,
+  "type": "module",
+  "description": "Private upload of test files for solidcraft-autodesk-import: a Cloudflare Worker in front of a private R2 bucket.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "check": "wrangler types && tsc --noEmit",
+    "uploads": "node scripts/uploads.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
+  }
+}
