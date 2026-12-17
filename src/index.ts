@@ -5,7 +5,7 @@
 // completes it. Files land in a private R2 bucket; nothing here serves them back. The owner
 // lists them with ADMIN_TOKEN (scripts/uploads.ts) and fetches them with wrangler.
 
-import { PAGE, APP_JS } from "./page";
+import { PAGE, APP_JS, ICON } from "./page";
 
 const PART_BYTES = 50 * 1024 * 1024;
 const SESSION_SECONDS = 24 * 60 * 60;
@@ -24,6 +24,11 @@ export default {
 			if (request.method === "GET" && url.pathname === "/app.js") {
 				return new Response(APP_JS, {
 					headers: { ...SECURITY_HEADERS, "content-type": "text/javascript; charset=utf-8" },
+				});
+			}
+			if (request.method === "GET" && url.pathname === "/icon.svg") {
+				return new Response(ICON, {
+					headers: { ...SECURITY_HEADERS, "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" },
 				});
 			}
 			if (request.method === "POST" && url.pathname === "/api/start") return await start(request, env, url);
@@ -210,6 +215,7 @@ const CSP = [
 	"script-src 'self' https://challenges.cloudflare.com",
 	"frame-src https://challenges.cloudflare.com",
 	"connect-src 'self'",
+	"img-src 'self'",
 	"style-src 'unsafe-inline'",
 	"form-action 'none'",
 	"base-uri 'none'",

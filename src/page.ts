@@ -1,6 +1,8 @@
-// The upload page and its script (served as /app.js so the CSP needs no inline script).
+// The upload page, its script (served as /app.js so the CSP needs no inline script) and the logo.
 
 const REPO = "https://github.com/patrickiel/solidcraft-autodesk-import";
+
+export const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g4f95ff2f6fe6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f95ff"/><stop offset="1" stop-color="#2f6fe6"/></linearGradient><linearGradient id="g1c4cae143a8a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c4cae"/><stop offset="1" stop-color="#143a8a"/></linearGradient><linearGradient id="g2a66d81d4fb4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a66d8"/><stop offset="1" stop-color="#1d4fb4"/></linearGradient></defs><path d="M180.3 325.6L235.6 293.7L221.2 334.2L165.9 366.2Z" fill="url(#g1c4cae143a8a)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /><path d="M200.2 71.9L255.4 40L311.8 72.6L256.6 104.5Z" fill="url(#g4f95ff2f6fe6)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /><path d="M228.4 190.6L283.6 158.7L250 253.2L194.7 285.1Z" fill="url(#g1c4cae143a8a)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /><path d="M194.7 285.1L250 253.2L317.3 292L262 323.9Z" fill="url(#g4f95ff2f6fe6)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /><path d="M256.6 104.5L311.8 72.6L404.5 440.1L349.2 472Z" fill="url(#g1c4cae143a8a)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /><path d="M107.5 332.4L165.9 366.2L180.3 325.6L276.4 381.1L290.8 438.3L349.2 472L256.6 104.5L200.2 71.9ZM194.7 285.1L228.4 190.6L262 323.9Z" fill="url(#g2a66d81d4fb4)" fill-rule="evenodd" stroke="#0b1f4a" stroke-width="5.7" stroke-linejoin="round" /></svg>`;
 
 export const PAGE = `<!doctype html>
 <html lang="en">
@@ -8,66 +10,175 @@ export const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Send a test file: SolidCraft Autodesk Import</title>
+<meta name="color-scheme" content="light dark">
+<title>Send a file privately · Autodesk Import for SolidCraft</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  label { display: block; margin: 1rem 0 0.25rem; font-weight: 600; }
-  input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 0.4rem; font: inherit; }
-  .choice { font-weight: normal; margin: 0.25rem 0; }
-  button { margin-top: 1rem; padding: 0.5rem 1.5rem; font: inherit; }
-  progress { width: 100%; }
-  #status { margin-top: 1rem; white-space: pre-wrap; }
-  .small { font-size: 0.9rem; color: #555; }
-  @media (prefers-color-scheme: dark) { body { background: #16181c; color: #ddd; } .small { color: #aaa; } }
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --text: #0b1f4a; --muted: #5b6678; --line: #d8dee9;
+    --accent: #2f6fe6; --accent-2: #4f95ff; --accent-text: #ffffff; --soft: #eaf1ff;
+    --ok: #1a7f4b; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1117; --card: #171a22; --text: #e8edf5; --muted: #9aa4b2; --line: #2a3040;
+      --accent: #4f95ff; --accent-2: #2f6fe6; --accent-text: #0b1f4a; --soft: #16233f;
+      --ok: #4cc38a; --bad: #ff7b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+  header { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.25rem; }
+  header img { width: 3rem; height: 3rem; }
+  h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
+  header p { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.95rem; }
+  a { color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+  .lead { margin: 0 0 1.25rem; }
+  .field { margin-bottom: 1.25rem; }
+  .label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+  .hint { color: var(--muted); font-size: 0.875rem; margin: 0.35rem 0 0; }
+  input[type=text], textarea {
+    width: 100%; padding: 0.55rem 0.7rem; font: inherit; color: inherit; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type=text]:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  .drop {
+    display: block; text-align: center; padding: 1.5rem 1rem; border: 2px dashed var(--line); border-radius: 10px;
+    cursor: pointer; background: var(--bg); transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--soft); }
+  .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .drop strong { color: var(--accent); }
+  .drop .chosen { display: block; margin-top: 0.3rem; font-weight: 600; word-break: break-all; }
+  .option { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 0.9rem; border: 1px solid var(--line);
+    border-radius: 10px; margin-bottom: 0.5rem; cursor: pointer; }
+  .option:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+  .option input { margin-top: 0.3rem; accent-color: var(--accent); }
+  .option span { display: block; color: var(--muted); font-size: 0.875rem; }
+  .option b { color: var(--text); font-weight: 600; }
+  .check { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
+  .check input { margin-top: 0.3rem; accent-color: var(--accent); }
+  .notice { background: var(--soft); border-radius: 8px; padding: 0.7rem 0.9rem; font-size: 0.875rem; margin-bottom: 1.25rem; }
+  .send { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1rem; }
+  button {
+    font: inherit; font-weight: 600; padding: 0.65rem 1.8rem; border: 0; border-radius: 8px; cursor: pointer;
+    color: var(--accent-text); background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .cf-turnstile { min-height: 65px; }
+  progress { width: 100%; height: 0.6rem; margin-top: 1rem; accent-color: var(--accent); }
+  #status { margin: 0.75rem 0 0; min-height: 1.5em; }
+  #status.bad { color: var(--bad); }
+  .done { text-align: center; padding: 1rem 0; }
+  .done h2 { color: var(--ok); margin: 0 0 0.5rem; font-size: 1.3rem; }
+  .receipt { display: inline-block; font: 600 1.15rem ui-monospace, monospace; padding: 0.4rem 0.9rem; margin: 0.5rem 0;
+    border-radius: 8px; background: var(--soft); user-select: all; }
+  footer { color: var(--muted); font-size: 0.85rem; margin-top: 1.25rem; text-align: center; }
+  [hidden] { display: none !important; }
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
-<h1>Send a test file privately</h1>
-<p>For <a href="${REPO}">SolidCraft Autodesk Import</a>. The file goes to a private store that only the
-maintainer can read. Nothing on this page makes it public.</p>
-<p class="small">Fusion <code>.f3d</code> <code>.f3z</code>, Inventor <code>.ipt</code> <code>.iam</code> <code>.idw</code> <code>.dwg</code>,
-or a <code>.zip</code> / <code>.7z</code> with several files (an assembly with all its parts). Up to 2 GiB.
-CAD files carry more than the shape (names, folder paths, author): check them first.
-The <a href="${REPO}/blob/main/CONTRIBUTING.md#giving-test-files">terms</a> in short:</p>
+<main>
+<header>
+  <img src="/icon.svg" alt="">
+  <div>
+    <h1>Send a file privately</h1>
+    <p>Test files for <a href="${REPO}">Autodesk Import for SolidCraft</a></p>
+  </div>
+</header>
 
+<div class="card">
 <form id="form">
-  <label for="file">File</label>
-  <input id="file" type="file" required accept=".zip,.7z,.f3d,.f3z,.ipt,.iam,.idw,.dwg,.ipj">
+  <p class="lead">Only the maintainer can see your file. It is used to test the importer and stays private
+  unless you allow otherwise below.</p>
 
-  <label for="issue">GitHub issue number (if there is one)</label>
-  <input id="issue" type="text" inputmode="numeric" pattern="[0-9]{0,6}" placeholder="16">
+  <div class="field">
+    <label class="drop" id="drop">
+      <input id="file" type="file" required accept=".zip,.7z,.f3d,.f3z,.ipt,.iam,.idw,.dwg,.ipj">
+      <strong>Choose a file</strong> or drop it here
+      <span class="chosen" id="chosen"></span>
+    </label>
+    <p class="hint">Fusion .f3d .f3z, Inventor .ipt .iam .idw .dwg, or a .zip with several files
+    (an assembly with all its parts). Up to 2 GB.</p>
+  </div>
 
-  <label>Use of the file</label>
-  <label class="choice"><input type="radio" name="terms" value="testing" checked>
-    Testing only: kept private, never published or passed on; it may appear in the project's reports by
-    its file name and counts only.</label>
-  <label class="choice"><input type="radio" name="terms" value="fixture">
-    Also as a public test fixture in the repository, under its licence (MIT OR Apache-2.0).</label>
+  <div class="field">
+    <label class="label" for="issue">GitHub issue number <span class="hint">(optional)</span></label>
+    <input id="issue" type="text" inputmode="numeric" pattern="[0-9]{0,6}" placeholder="e.g. 16" autocomplete="off">
+  </div>
 
-  <label for="credit">Name for credit (fixture only, optional)</label>
-  <input id="credit" type="text" maxlength="100">
+  <div class="field">
+    <span class="label">How may the file be used?</span>
+    <label class="option"><input type="radio" name="terms" value="testing" checked>
+      <div><b>Testing only</b><span>Kept private, never shared. Reports may show its file name, nothing more.</span></div></label>
+    <label class="option"><input type="radio" name="terms" value="fixture">
+      <div><b>Testing, and public as a test file</b><span>Added to the public repository for anyone to use
+      (<a href="${REPO}/blob/main/CONTRIBUTING.md#terms">MIT or Apache-2.0</a>).</span></div></label>
+    <div id="creditField" hidden>
+      <label class="label" for="credit" style="margin-top:0.75rem">Your name for the credit <span class="hint">(optional)</span></label>
+      <input id="credit" type="text" maxlength="100" autocomplete="name">
+    </div>
+  </div>
 
-  <label for="note">Note (optional)</label>
-  <textarea id="note" rows="3" maxlength="500" placeholder="e.g. the file name must not appear either"></textarea>
+  <div class="field">
+    <label class="label" for="note">Note <span class="hint">(optional)</span></label>
+    <textarea id="note" rows="2" maxlength="500" placeholder="e.g. please don't show the file name either"></textarea>
+  </div>
 
-  <label class="choice"><input id="rights" type="checkbox" required>
-    I made this file myself or I am allowed to share it.</label>
+  <p class="notice">CAD files hold more than the shape: names of parts and files, folder paths, the author.
+  Check them before you send.</p>
 
-  <div class="cf-turnstile" data-sitekey="{{SITEKEY}}" data-action="upload"></div>
-  <button id="send" type="submit">Send</button>
+  <label class="check"><input id="rights" type="checkbox" required>
+    <span>I made this file myself, or I am allowed to share it.</span></label>
+
+  <div class="send">
+    <div class="cf-turnstile" data-sitekey="{{SITEKEY}}" data-action="upload" data-theme="auto"
+      data-callback="onHuman" data-expired-callback="onHumanExpired" data-error-callback="onHumanExpired"></div>
+    <button id="send" type="submit" disabled>Send</button>
+  </div>
+  <progress id="progress" value="0" max="1" hidden></progress>
+  <p id="status" role="status">Tick the box “Verify you are human” to send.</p>
 </form>
-<progress id="progress" value="0" max="1" hidden></progress>
-<div id="status" role="status"></div>
-<p class="small">Files are deleted from this store after 90 days; by then the maintainer has moved them to
-the project's private test collection.</p>
+
+<div id="done" class="done" hidden>
+  <h2>Thank you, your file arrived.</h2>
+  <p>Your receipt:</p>
+  <div class="receipt" id="receipt"></div>
+  <p>Please mention it in your GitHub issue, so the file can be matched to it.</p>
+</div>
+</div>
+
+<footer>Files are deleted here after 90 days, once they are in the project's private test collection.
+<a href="${REPO}/blob/main/CONTRIBUTING.md#giving-test-files">More about test files</a></footer>
+</main>
 </body>
 </html>`;
 
 export const APP_JS = `"use strict";
 const $ = (id) => document.getElementById(id);
-const say = (text) => { $("status").textContent = text; };
+const say = (text, bad) => { $("status").textContent = text; $("status").className = bad ? "bad" : ""; };
+let human = "";
+
+window.onHuman = (token) => { human = token; $("send").disabled = false; say(""); };
+window.onHumanExpired = () => { human = ""; $("send").disabled = true; say("Tick the box “Verify you are human” to send."); };
+
+const mb = (n) => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : (n / 1e6).toFixed(1) + " MB";
+const showFile = () => { const f = $("file").files[0]; $("chosen").textContent = f ? f.name + " · " + mb(f.size) : ""; };
+$("file").addEventListener("change", showFile);
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+  if (e.dataTransfer.files.length) { $("file").files = e.dataTransfer.files; showFile(); }
+});
+for (const r of document.querySelectorAll("input[name=terms]")) {
+  r.addEventListener("change", () => { $("creditField").hidden = $("form").terms.value !== "fixture"; });
+}
 
 async function call(method, path, body, headers) {
   for (let attempt = 1; ; attempt++) {
@@ -86,38 +197,39 @@ async function call(method, path, body, headers) {
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = $("file").files[0];
-  const form = new FormData($("form"));
-  const turnstile = form.get("cf-turnstile-response");
-  if (!file) return say("Choose a file.");
-  if (!turnstile) return say("Please wait for the bot check above the button.");
+  if (!file) return say("Choose a file first.", true);
+  if (!$("rights").checked) return say("Please confirm that you may share the file.", true);
+  if (!human) return say("Tick the box “Verify you are human” to send.", true);
   $("send").disabled = true;
   let token;
   try {
     say("Starting…");
     const start = await call("POST", "/api/start", JSON.stringify({
-      name: file.name, size: file.size, issue: $("issue").value, terms: form.get("terms"),
-      credit: $("credit").value, note: $("note").value, rights: $("rights").checked, turnstile,
+      name: file.name, size: file.size, issue: $("issue").value.trim(), terms: $("form").terms.value,
+      credit: $("credit").value, note: $("note").value, rights: true, turnstile: human,
     }), { "content-type": "application/json" });
+    human = "";
     token = start.token;
     const count = Math.ceil(file.size / start.partBytes);
     const parts = [];
     $("progress").hidden = false;
     for (let n = 1; n <= count; n++) {
       const chunk = file.slice((n - 1) * start.partBytes, Math.min(n * start.partBytes, file.size));
-      say("Sending part " + n + " of " + count + "…");
+      say(count > 1 ? "Sending… part " + n + " of " + count : "Sending…");
       parts.push(await call("PUT", "/api/part?n=" + n, chunk, { "x-upload-token": token }));
       $("progress").value = n / count;
     }
     await call("POST", "/api/complete", JSON.stringify({ token, parts }), { "content-type": "application/json" });
-    say("Received, thank you. Receipt: " + start.id + "\\nPlease mention this receipt in the GitHub issue"
-      + " (or open one), so the file can be matched to it.");
+    $("receipt").textContent = start.id;
     $("form").hidden = true;
+    $("done").hidden = false;
   } catch (err) {
-    say("The upload failed: " + err.message);
+    say("Sending failed: " + err.message, true);
+    $("progress").hidden = true;
     if (token) fetch("/api/abort", { method: "POST", body: JSON.stringify({ token }),
       headers: { "content-type": "application/json" } }).catch(() => {});
+    human = "";
     if (window.turnstile) window.turnstile.reset();
-    $("send").disabled = false;
   }
 });
 `;
