@@ -148,7 +148,10 @@ async function listUploads(request: Request, env: Env): Promise<Response> {
 // Starts the workflow `notify.yml` of this repo, which opens an issue for the owner. A failure is
 // logged only: the file is stored either way.
 async function notify(key: string, size: number, meta: Record<string, string>, env: Env): Promise<void> {
-	if (!env.GITHUB_TOKEN) return;
+	if (!env.GITHUB_TOKEN) {
+		console.error(JSON.stringify({ event: "notify-skipped", key, reason: "secret GITHUB_TOKEN is not set" }));
+		return;
+	}
 	// The visitor's text goes in a <pre> block, HTML-escaped: no markdown, links or @mentions.
 	const pre = (text: string) => `<pre>${text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;
 	const mb = (size / 1e6).toFixed(1);
