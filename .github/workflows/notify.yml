@@ -1,0 +1,21 @@
+# Opens one issue per finished upload, so the owner gets GitHub's notification. Started by the
+# Worker (workflow_dispatch with the token GITHUB_TOKEN, Actions: write on this repo only); the
+# issue is opened as github-actions[bot], which notifies the repo's watchers.
+name: Upload arrived
+on:
+  workflow_dispatch:
+    inputs:
+      title: { required: true, type: string }
+      body: { required: true, type: string }
+permissions:
+  issues: write
+jobs:
+  issue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+        run: gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"

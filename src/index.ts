@@ -11,11 +11,13 @@ const PART_BYTES = 50 * 1024 * 1024;
 const SESSION_SECONDS = 24 * 60 * 60;
 const EXTENSIONS = [".zip", ".7z", ".f3d", ".f3z", ".ipt", ".iam", ".idw", ".dwg", ".ipj"];
 const TURNSTILE_ACTION = "upload";
+const UPLOAD_REPO = "patrickiel/autodesk-import-upload";
+const PUBLIC_REPO = "https://github.com/patrickiel/solidcraft-autodesk-import";
 
 type Session = { k: string; u: string; s: number; e: number };
 
 export default {
-	async fetch(request, env): Promise<Response> {
+	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
 		try {
 			if (request.method === "GET" && url.pathname === "/") {
@@ -33,7 +35,7 @@ export default {
 			}
 			if (request.method === "POST" && url.pathname === "/api/start") return await start(request, env, url);
 			if (request.method === "PUT" && url.pathname === "/api/part") return await part(request, env, url);
-			if (request.method === "POST" && url.pathname === "/api/complete") return await complete(request, env);
+			if (request.method === "POST" && url.pathname === "/api/complete") return await complete(request, env, ctx);
 			if (request.method === "POST" && url.pathname === "/api/abort") return await abort(request, env);
 			if (request.method === "GET" && url.pathname === "/admin/uploads") return await listUploads(request, env);
 			return fail(404, "not found");
@@ -96,7 +98,7 @@ async function part(request: Request, env: Env, url: URL): Promise<Response> {
 	return json({ partNumber: uploaded.partNumber, etag: uploaded.etag });
 }
 
-async function complete(request: Request, env: Env): Promise<Response> {
+async function complete(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 	const body = await smallJson(request);
 	const session = await verify(body && str(body.token, 4096), env);
 	if (!body || !session) return fail(403, "The upload session expired. Please start again.");
@@ -115,6 +117,7 @@ async function complete(request: Request, env: Env): Promise<Response> {
 		return fail(400, "The file arrived incomplete. Please start again.");
 	}
 	console.log(JSON.stringify({ event: "complete", key: session.k, size: object.size }));
+	ctx.waitUntil(notify(session.k, object.size, object.customMetadata ?? {}, env));
 	return json({ ok: true });
 }
 
@@ -140,6 +143,43 @@ async function listUploads(request: Request, env: Env): Promise<Response> {
 		cursor = page.truncated ? page.cursor : undefined;
 	} while (cursor);
 	return json(objects);
+}
+
+// Starts the workflow `notify.yml` of this repo, which opens an issue for the owner. A failure is
+// logged only: the file is stored either way.
+async function notify(key: string, size: number, meta: Record<string, string>, env: Env): Promise<void> {
+	if (!env.GITHUB_TOKEN) return;
+	// The visitor's text goes in a <pre> block, HTML-escaped: no markdown, links or @mentions.
+	const pre = (text: string) => `<pre>${text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;
+	const mb = (size / 1e6).toFixed(1);
+	const issue = /^\d+$/.test(meta.issue ?? "") ? meta.issue : "";
+	const body = [
+		`**File** ${pre(meta.name ?? key)}`,
+		`**Size** ${mb} MB`,
+		`**Issue** ${issue ? `${PUBLIC_REPO}/issues/${issue}` : "none given"}`,
+		`**Terms** ${meta.terms === "fixture" ? "testing, and public as a fixture" : "testing only"}`,
+		meta.credit ? `**Credit** ${pre(meta.credit)}` : "",
+		meta.note ? `**Note** ${pre(meta.note)}` : "",
+		"**Fetch**",
+		"```sh\n" + `pnpm uploads get ${key}` + "\n```",
+		"Close this issue once the file is in the corpus and deleted here.",
+	].filter(Boolean).join("\n\n");
+	const title = `Upload: ${(meta.name ?? key).replace(/[\r\n]+/g, " ").slice(0, 120)} (${mb} MB)${issue ? `, issue #${issue}` : ""}`;
+	try {
+		const r = await fetch(`https://api.github.com/repos/${UPLOAD_REPO}/actions/workflows/notify.yml/dispatches`, {
+			method: "POST",
+			headers: {
+				authorization: `Bearer ${env.GITHUB_TOKEN}`,
+				accept: "application/vnd.github+json",
+				"x-github-api-version": "2022-11-28",
+				"user-agent": "autodesk-import-upload",
+			},
+			body: JSON.stringify({ ref: "main", inputs: { title, body } }),
+		});
+		if (!r.ok) console.error(JSON.stringify({ event: "notify-failed", key, status: r.status, text: (await r.text()).slice(0, 300) }));
+	} catch (err) {
+		console.error(JSON.stringify({ event: "notify-failed", key, message: String(err) }));
+	}
 }
 
 async function turnstileOk(token: string, ip: string, hostname: string, env: Env): Promise<boolean> {

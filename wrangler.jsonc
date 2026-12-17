@@ -20,7 +20,7 @@
     "MAX_TOTAL_BYTES": "8589934592"   // 8 GiB in the bucket: below R2's free 10 GB
   },
   // Secrets (wrangler secret put): TURNSTILE_SECRET, TOKEN_KEY (signs upload sessions),
-  // ADMIN_TOKEN (the owner's list of uploads).
+  // ADMIN_TOKEN (the owner's list of uploads), GITHUB_TOKEN (Actions: write on this repo: notify.yml).
 
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }
