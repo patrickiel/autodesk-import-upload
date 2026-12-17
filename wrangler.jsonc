@@ -15,7 +15,7 @@
   "ratelimits": [{ "name": "START_LIMIT", "namespace_id": "1601", "simple": { "limit": 5, "period": 60 } }],
 
   "vars": {
-    "TURNSTILE_SITEKEY": "set-after-widget-create",
+    "TURNSTILE_SITEKEY": "0x4AAAAAAGz1gq6HzxhNKTls",
     "MAX_FILE_BYTES": "2147483648",   // 2 GiB a file
     "MAX_TOTAL_BYTES": "8589934592"   // 8 GiB in the bucket: below R2's free 10 GB
   },
