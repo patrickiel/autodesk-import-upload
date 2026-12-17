@@ -225,6 +225,38 @@ async function call(method, path, body, headers) {
   }
 }
 
+// One part by XMLHttpRequest (fetch reports no upload progress); onBytes(n) as it goes.
+function sendPart(n, chunk, token, onBytes) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", "/api/part?n=" + n);
+    xhr.setRequestHeader("x-upload-token", token);
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => onBytes(e.loaded);
+    xhr.onload = () => xhr.status === 200 ? resolve(xhr.response)
+      : reject(Object.assign(new Error((xhr.response && xhr.response.error) || "Error " + xhr.status), { status: xhr.status }));
+    xhr.onerror = () => reject(Object.assign(new Error("The connection broke off."), { status: 0 }));
+    xhr.send(chunk);
+  });
+}
+
+// A part is tried up to 6 times (a dropped connection or a server error), waiting longer each time.
+async function sendPartRetrying(n, chunk, token, onBytes) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await sendPart(n, chunk, token, onBytes);
+    } catch (err) {
+      onBytes(0);
+      if (attempt >= 6 || (err.status >= 400 && err.status < 500)) throw err;
+      await new Promise((ok) => setTimeout(ok, Math.min(30000, 2000 * 2 ** (attempt - 1))));
+    }
+  }
+}
+
+const time = (s) => s < 60 ? Math.ceil(s) + " s" : Math.ceil(s / 60) + " min";
+let sending = false;
+window.addEventListener("beforeunload", (e) => { if (sending) e.preventDefault(); });
+
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const file = $("file").files[0];
@@ -232,6 +264,7 @@ $("form").addEventListener("submit", async (event) => {
   if (!$("rights").checked) return say("Please confirm that you may share the file.", true);
   if (!human) return say("Tick the box “Verify you are human” to send.", true);
   $("send").disabled = true;
+  sending = true;
   let token;
   try {
     say("Starting…");
@@ -242,20 +275,39 @@ $("form").addEventListener("submit", async (event) => {
     human = "";
     token = start.token;
     const count = Math.ceil(file.size / start.partBytes);
-    const parts = [];
+    const parts = new Array(count);
+    const sent = new Array(count).fill(0);
+    const began = Date.now();
     $("progress").hidden = false;
-    for (let n = 1; n <= count; n++) {
-      const chunk = file.slice((n - 1) * start.partBytes, Math.min(n * start.partBytes, file.size));
-      say(count > 1 ? "Sending… part " + n + " of " + count : "Sending…");
-      parts.push(await call("PUT", "/api/part?n=" + n, chunk, { "x-upload-token": token }));
-      $("progress").value = n / count;
-    }
+    let failed = false;
+    const show = () => {
+      if (failed) return;
+      const done = sent.reduce((a, b) => a + b, 0);
+      $("progress").value = done / file.size;
+      const secs = (Date.now() - began) / 1000;
+      const left = done > 0 && secs > 3 ? " · about " + time((file.size - done) / (done / secs)) + " left" : "";
+      say("Sending… " + mb(done) + " of " + mb(file.size) + left + ". Keep this page open.");
+    };
+    let next = 0;
+    const lane = async () => {
+      while (next < count && !failed) {
+        const i = next++;
+        const chunk = file.slice(i * start.partBytes, Math.min((i + 1) * start.partBytes, file.size));
+        parts[i] = await sendPartRetrying(i + 1, chunk, token, (b) => { sent[i] = b; show(); });
+        sent[i] = chunk.size;
+        show();
+      }
+    };
+    await Promise.all([lane(), lane(), lane()].map((p) => p.catch((err) => { failed = true; throw err; })));
+    say("Finishing…");
     await call("POST", "/api/complete", JSON.stringify({ token, parts }), { "content-type": "application/json" });
+    sending = false;
     $("receipt").textContent = start.id;
     $("form").hidden = true;
     $("done").hidden = false;
   } catch (err) {
-    say("Sending failed: " + err.message, true);
+    sending = false;
+    say("Sending failed: " + err.message + " Please try again.", true);
     $("progress").hidden = true;
     if (token) fetch("/api/abort", { method: "POST", body: JSON.stringify({ token }),
       headers: { "content-type": "application/json" } }).catch(() => {});
