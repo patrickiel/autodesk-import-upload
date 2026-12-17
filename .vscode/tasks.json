@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "$(github) Repo",
+      "type": "shell",
+      "command": "xdg-open 'https://github.com/patrickiel/autodesk-import-upload'",
+      "problemMatcher": [],
+      "icon": {
+        "id": "github",
+        "color": "terminal.ansiWhite"
+      }
+    },
+    {
+      "label": "$(cloud) Worker",
+      "type": "shell",
+      "command": "xdg-open 'https://dash.cloudflare.com/?to=/:account/workers/services/view/autodesk-import-upload/production'",
+      "problemMatcher": [],
+      "icon": {
+        "id": "cloud",
+        "color": "terminal.ansiYellow"
+      }
+    },
+    {
+      "label": "$(archive) R2",
+      "type": "shell",
+      "command": "xdg-open 'https://dash.cloudflare.com/?to=/:account/r2/default/buckets/autodesk-import-uploads'",
+      "problemMatcher": [],
+      "icon": {
+        "id": "archive",
+        "color": "terminal.ansiYellow"
+      }
+    },
+    {
+      "label": "$(globe) Prod",
+      "type": "shell",
+      "command": "xdg-open 'https://autodesk-import-upload.oapp.workers.dev'",
+      "problemMatcher": [],
+      "icon": {
+        "id": "globe",
+        "color": "terminal.ansiGreen"
+      }
+    }
+  ]
+}
