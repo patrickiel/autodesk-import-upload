@@ -28,13 +28,28 @@ export const PAGE = `<!doctype html>
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+  main { max-width: 68rem; margin: 0 auto; padding: 3rem 1.5rem; display: grid; grid-template-columns: 21rem 1fr;
+    gap: 3rem; align-items: start; }
+  aside { position: sticky; top: 3rem; }
+  aside h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1.75rem 0 0.6rem; }
+  aside ol { margin: 0; padding-left: 1.2rem; }
+  aside li { margin-bottom: 0.35rem; }
+  aside ul { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.925rem; }
+  aside ul li { margin-bottom: 0.4rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 880px) {
+    main { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem 1rem 2.5rem; max-width: 38rem; }
+    aside { position: static; }
+    aside .more { display: none; }
+  }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } .card { padding: 1.1rem; } }
   header { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.25rem; }
   header img { width: 3rem; height: 3rem; }
   h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
   header p { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.95rem; }
   a { color: var(--accent); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(11 31 74 / 0.06); }
   .lead { margin: 0 0 1.25rem; }
   .field { margin-bottom: 1.25rem; }
   .label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
@@ -45,7 +60,7 @@ export const PAGE = `<!doctype html>
   }
   input[type=text]:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
   .drop {
-    display: block; text-align: center; padding: 1.5rem 1rem; border: 2px dashed var(--line); border-radius: 10px;
+    display: block; text-align: center; padding: 2.25rem 1rem; border: 2px dashed var(--line); border-radius: 10px;
     cursor: pointer; background: var(--bg); transition: border-color .15s, background .15s;
   }
   .drop:hover, .drop.over { border-color: var(--accent); background: var(--soft); }
@@ -75,7 +90,8 @@ export const PAGE = `<!doctype html>
   .done h2 { color: var(--ok); margin: 0 0 0.5rem; font-size: 1.3rem; }
   .receipt { display: inline-block; font: 600 1.15rem ui-monospace, monospace; padding: 0.4rem 0.9rem; margin: 0.5rem 0;
     border-radius: 8px; background: var(--soft); user-select: all; }
-  footer { color: var(--muted); font-size: 0.85rem; margin-top: 1.25rem; text-align: center; }
+  .more-narrow { display: none; }
+  @media (max-width: 880px) { .more-narrow { display: block; } }
   [hidden] { display: none !important; }
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -83,19 +99,35 @@ export const PAGE = `<!doctype html>
 </head>
 <body>
 <main>
-<header>
-  <img src="/icon.svg" alt="">
-  <div>
-    <h1>Send a file privately</h1>
-    <p>Test files for <a href="${REPO}">Autodesk Import for SolidCraft</a></p>
+<aside>
+  <header>
+    <img src="/icon.svg" alt="">
+    <div>
+      <h1>Send a file privately</h1>
+      <p>Test files for <a href="${REPO}">Autodesk Import for SolidCraft</a></p>
+    </div>
+  </header>
+  <p>Only the maintainer can see your file. It is used to test the importer and stays private
+  unless you allow otherwise.</p>
+  <div class="more">
+    <h2>How it works</h2>
+    <ol>
+      <li>Choose the file and how it may be used.</li>
+      <li>Send it. You get a receipt.</li>
+      <li>Mention the receipt in your GitHub issue.</li>
+    </ol>
+    <h2>Good to know</h2>
+    <ul>
+      <li>CAD files hold more than the shape: names of parts and files, folder paths, the author.
+      Check them before you send.</li>
+      <li>Files are deleted here after 90 days, once they are in the project's private test collection.</li>
+      <li><a href="${REPO}/blob/main/CONTRIBUTING.md#giving-test-files">More about test files</a></li>
+    </ul>
   </div>
-</header>
+</aside>
 
 <div class="card">
 <form id="form">
-  <p class="lead">Only the maintainer can see your file. It is used to test the importer and stays private
-  unless you allow otherwise below.</p>
-
   <div class="field">
     <label class="drop" id="drop">
       <input id="file" type="file" required accept=".zip,.7z,.f3d,.f3z,.ipt,.iam,.idw,.dwg,.ipj">
@@ -107,19 +139,21 @@ export const PAGE = `<!doctype html>
   </div>
 
   <div class="field">
-    <label class="label" for="issue">GitHub issue number <span class="hint">(optional)</span></label>
-    <input id="issue" type="text" inputmode="numeric" pattern="[0-9]{0,6}" placeholder="e.g. 16" autocomplete="off">
-  </div>
-
-  <div class="field">
     <span class="label">How may the file be used?</span>
     <label class="option"><input type="radio" name="terms" value="testing" checked>
       <div><b>Testing only</b><span>Kept private, never shared. Reports may show its file name, nothing more.</span></div></label>
     <label class="option"><input type="radio" name="terms" value="fixture">
       <div><b>Testing, and public as a test file</b><span>Added to the public repository for anyone to use
       (<a href="${REPO}/blob/main/CONTRIBUTING.md#terms">MIT or Apache-2.0</a>).</span></div></label>
-    <div id="creditField" hidden>
-      <label class="label" for="credit" style="margin-top:0.75rem">Your name for the credit <span class="hint">(optional)</span></label>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label class="label" for="issue">GitHub issue number <span class="hint">(optional)</span></label>
+      <input id="issue" type="text" inputmode="numeric" pattern="[0-9]{0,6}" placeholder="e.g. 16" autocomplete="off">
+    </div>
+    <div class="field" id="creditField" hidden>
+      <label class="label" for="credit">Your name for the credit <span class="hint">(optional)</span></label>
       <input id="credit" type="text" maxlength="100" autocomplete="name">
     </div>
   </div>
@@ -129,7 +163,7 @@ export const PAGE = `<!doctype html>
     <textarea id="note" rows="2" maxlength="500" placeholder="e.g. please don't show the file name either"></textarea>
   </div>
 
-  <p class="notice">CAD files hold more than the shape: names of parts and files, folder paths, the author.
+  <p class="notice more-narrow">CAD files hold more than the shape: names of parts and files, folder paths, the author.
   Check them before you send.</p>
 
   <label class="check"><input id="rights" type="checkbox" required>
@@ -151,9 +185,6 @@ export const PAGE = `<!doctype html>
   <p>Please mention it in your GitHub issue, so the file can be matched to it.</p>
 </div>
 </div>
-
-<footer>Files are deleted here after 90 days, once they are in the project's private test collection.
-<a href="${REPO}/blob/main/CONTRIBUTING.md#giving-test-files">More about test files</a></footer>
 </main>
 </body>
 </html>`;
